@@ -1,0 +1,53 @@
+# Docker Compose Configuration
+# =============================
+#
+# This file allows easy local development and testing using Docker.
+# 
+# Usage:
+#   Start:      docker-compose up -d
+#   Stop:       docker-compose down
+#   View logs:  docker-compose logs -f
+#   Rebuild:    docker-compose up --build
+
+version: "3.9"
+
+services:
+  # Main API service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trustpilot-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount data directory for persistence
+      - ./data:/app/data
+    environment:
+      # Override settings via environment variables
+      - DATABASE_URL=sqlite:///./data/reviews.db
+      - DEBUG=false
+      - LOG_LEVEL=INFO
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # Optional: Data ingestion job (run once)
+  # Uncomment to run data ingestion on container start
+  # ingest:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   volumes:
+  #     - ./data:/app/data
+  #   command: python scripts/ingest_data.py --file data/tp_reviews.xlsx
+  #   depends_on:
+  #     - api
+
+# Persist the database volume
+volumes:
+  data:
